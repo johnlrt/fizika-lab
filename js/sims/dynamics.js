@@ -2,6 +2,7 @@
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415 };
 
   function drawWheel(ctx, wx, wy, r, ang) {
     D.circle(ctx, wx, wy, r, '#0f172a', '#cbd5e1', 2);
@@ -61,7 +62,7 @@
       const wheelR = 7;
       if (mode === 'law1') {
         const mu = p.friction ?? 0.05;
-        const decel = mu * 9.81;
+        const decel = mu * PC.g;
         if (s.v1 > 0) s.v1 = Math.max(0, s.v1 - decel * dt);
         const dx = s.v1 * 18 * dt;
         s.x1 += dx;
@@ -81,7 +82,7 @@
         }
       } else {
         const F = p.force ?? 16;
-        const Ff = p.friction ? p.friction * m1 * 9.81 : 0;
+        const Ff = p.friction ? p.friction * m1 * PC.g : 0;
         const Fnet = Math.max(0, F - Ff);
         s.a = Fnet / m1;
         s.v1 += s.a * dt;
@@ -212,7 +213,7 @@
 
       // g(h) mini panel (responsive)
       const hFrac = (r - 1) * 0.5; // in R_earth units
-      const gVal = 9.81 / Math.pow(1 + hFrac, 2);
+      const gVal = PC.g / Math.pow(1 + hFrac, 2);
       const tx = panelX + 12;
       const bodyFont = panelW < 175 ? '11px sans-serif' : '12px sans-serif';
       D.roundRect(ctx, panelX, 42, panelW, 134, 10, 'rgba(15,23,42,0.88)', '#334155', 1.5);
@@ -225,7 +226,7 @@
       const r = Math.max(1, p.dist ?? 3);
       const m1 = p.m1 ?? 10, m2 = p.m2 ?? 2;
       const F = (6.67 * m1 * m2) / (r * r);
-      const gVal = 9.81 / Math.pow(1 + (r - 1) * 0.5, 2);
+      const gVal = PC.g / Math.pow(1 + (r - 1) * 0.5, 2);
       return [
         { label: 'Массы M / m', value: `${m1} / ${m2}` },
         { label: 'Расстояние r', value: `${r.toFixed(1)} ед.` },
@@ -239,7 +240,7 @@
   R.elevator_weight = {
     init(s) { s.elevY = 0; s.v = 0; },
     update(s, dt, p) {
-      const a = p.freeFall ? -9.81 : (p.a ?? 0);
+      const a = p.freeFall ? -PC.g : (p.a ?? 0);
       s.v += a * dt * 0.35;
       s.elevY = (s.elevY + s.v * 20 * dt);
       if (s.elevY > 100 || s.elevY < -100) { s.elevY = 0; s.v = 0; }
@@ -248,7 +249,7 @@
       D.clear(ctx, w, h);
       D.grid(ctx, w, h, 40);
       const m = p.mass ?? 50;
-      const g = 9.81;
+      const g = PC.g;
       const a = p.freeFall ? -g : (p.a ?? 0);
       const P = Math.max(0, m * (g + a));
 
@@ -289,7 +290,7 @@
     },
     telemetry(s, p) {
       const m = p.mass ?? 50;
-      const g = 9.81;
+      const g = PC.g;
       const a = p.freeFall ? -g : (p.a ?? 0);
       const P = Math.max(0, m * (g + a));
       return [
@@ -380,7 +381,7 @@
     update(s, dt, p) {
       const ang = ((p.angle ?? 25) * Math.PI) / 180;
       const mu = p.mu ?? 0.25;
-      const g = 9.81;
+      const g = PC.g;
       const sinA = Math.sin(ang), cosA = Math.cos(ang);
       if (sinA > mu * cosA || s.v > 0.01) {
         const a = g * (sinA - mu * cosA);
@@ -396,7 +397,7 @@
       const ang = ((p.angle ?? 25) * Math.PI) / 180;
       const m = p.mass ?? 5;
       const mu = p.mu ?? 0.25;
-      const g = 9.81;
+      const g = PC.g;
 
       const x0 = Math.min(110, w * 0.15), y0 = h - 60;
       const len = Math.min(430, (w - x0 - 60) / Math.max(0.4, Math.cos(ang)));
@@ -437,7 +438,7 @@
     },
     telemetry(s, p) {
       const ang = ((p.angle ?? 25) * Math.PI) / 180;
-      const m = p.mass ?? 5, mu = p.mu ?? 0.25, g = 9.81;
+      const m = p.mass ?? 5, mu = p.mu ?? 0.25, g = PC.g;
       const N = m * g * Math.cos(ang);
       const Fdown = m * g * Math.sin(ang);
       const FfMax = mu * N;
@@ -457,7 +458,7 @@
     update(s, dt, p) {
       const m1 = p.m1 ?? 4, d1 = p.d1 ?? 3;
       const m2 = p.m2 ?? 3, d2 = p.d2 ?? 4;
-      const Mnet = (m2 * d2 - m1 * d1) * 9.81;
+      const Mnet = (m2 * d2 - m1 * d1) * PC.g;
       const target = D.clamp(Mnet * 0.008, -0.38, 0.38);
       s.tilt += (target - s.tilt) * Math.min(1, dt * 6);
     },
@@ -497,7 +498,7 @@
       D.text(ctx, `${m2}кг`, rx, -24, { align: 'center', color: '#0f172a', font: 'bold 12px sans-serif' });
       ctx.restore();
 
-      const M1 = m1 * 9.81 * d1, M2 = m2 * 9.81 * d2;
+      const M1 = m1 * PC.g * d1, M2 = m2 * PC.g * d2;
       const eq = Math.abs(M1 - M2) < 1;
       D.text(ctx, eq ? 'РАВНОВЕСИЕ: M₁ = M₂' : (M1 > M2 ? 'Перевес влево (M₁ > M₂)' : 'Перевес вправо (M₂ > M₁)'), cx, 48, {
         align: 'center', color: eq ? '#34d399' : '#fbbf24', font: 'bold 16px sans-serif'
@@ -506,7 +507,7 @@
     telemetry(s, p) {
       const m1 = p.m1 ?? 4, d1 = p.d1 ?? 3;
       const m2 = p.m2 ?? 3, d2 = p.d2 ?? 4;
-      const M1 = m1 * 9.81 * d1, M2 = m2 * 9.81 * d2;
+      const M1 = m1 * PC.g * d1, M2 = m2 * PC.g * d2;
       return [
         { label: 'Момент M₁', value: `${M1.toFixed(1)} Н·м` },
         { label: 'Момент M₂', value: `${M2.toFixed(1)} Н·м` },
@@ -641,7 +642,7 @@
     update(s, dt, p) {
       const hMax = p.hMax ?? 10;
       const m = Math.max(0.2, p.mass ?? 2);
-      const g = 9.81;
+      const g = PC.g;
       const mu = p.friction ? 0.08 : 0;
       const slope = 2 * hMax * s.u;
       const ang = Math.atan(slope * 0.25);
@@ -709,7 +710,7 @@
       const by = baseY - s.u * s.u * trackH;
       D.circle(ctx, bx, by - 12, 13, '#fbbf24', '#fff', 2);
 
-      const m = Math.max(0.2, p.mass ?? 2), g = 9.81, hMax = p.hMax ?? 10;
+      const m = Math.max(0.2, p.mass ?? 2), g = PC.g, hMax = p.hMax ?? 10;
       const curH = hMax * s.u * s.u;
       const ep = m * g * curH;
       const ek = 0.5 * m * s.v * s.v;
@@ -722,7 +723,7 @@
       ]);
     },
     telemetry(s, p) {
-      const m = p.mass ?? 2, g = 9.81, hMax = p.hMax ?? 10;
+      const m = p.mass ?? 2, g = PC.g, hMax = p.hMax ?? 10;
       const curH = hMax * s.u * s.u;
       const ep = m * g * curH;
       const ek = 0.5 * m * s.v * s.v;

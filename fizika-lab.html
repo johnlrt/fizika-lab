@@ -651,6 +651,61 @@ html, body {
   top: 0;
 }
 
+.constants-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.const-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.const-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.const-switch {
+  display: inline-flex;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.const-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.const-btn:hover {
+  color: var(--text-main);
+}
+
+.const-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
 .controls-list {
   display: flex;
   flex-direction: column;
@@ -759,7 +814,7 @@ input[type="range"] {
   .canvas-wrap { height: 340px; }
 }
 
-</style>
+  </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="window.onKatexLoaded && window.onKatexLoaded()"></script>
 </head>
@@ -880,6 +935,22 @@ input[type="range"] {
               <h2 id="paramsHeader">Параметры опыта</h2>
               <button class="btn-link" id="resetParamsBtn">По умолчанию</button>
             </div>
+            <div class="constants-panel" id="constantsPanel">
+              <div class="const-row">
+                <span class="const-label" id="constGLabel">g (м/с²)</span>
+                <div class="const-switch" id="constGSwitch" role="group" aria-label="g">
+                  <button type="button" class="const-btn active" data-g="real">9.81</button>
+                  <button type="button" class="const-btn" data-g="10">10</button>
+                </div>
+              </div>
+              <div class="const-row">
+                <span class="const-label" id="constPiLabel">Число π</span>
+                <div class="const-switch" id="constPiSwitch" role="group" aria-label="pi">
+                  <button type="button" class="const-btn active" data-pi="real">3.1415</button>
+                  <button type="button" class="const-btn" data-pi="3">3</button>
+                </div>
+              </div>
+            </div>
             <div class="controls-list" id="controlsList"></div>
           </div>
         </aside>
@@ -893,6 +964,28 @@ input[type="range"] {
   'use strict';
 
   window.SimRegistry = window.SimRegistry || {};
+
+  const PhyConst = {
+    gMode: (typeof localStorage !== 'undefined' && localStorage.getItem('phy_const_g')) || 'real',
+    piMode: (typeof localStorage !== 'undefined' && localStorage.getItem('phy_const_pi')) || 'real',
+    get g() { return this.gMode === '10' ? 10 : 9.81; },
+    get pi() { return this.piMode === '3' ? 3 : 3.1415; },
+    resolveG(paramG) {
+      if (paramG === undefined || paramG === null || paramG === 'earth' || Math.abs(Number(paramG) - 9.81) < 0.005) {
+        return this.g;
+      }
+      return Number(paramG);
+    },
+    setGMode(mode) {
+      this.gMode = mode === '10' ? '10' : 'real';
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('phy_const_g', this.gMode); } catch (_) {}
+    },
+    setPiMode(mode) {
+      this.piMode = mode === '3' ? '3' : 'real';
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('phy_const_pi', this.piMode); } catch (_) {}
+    }
+  };
+  window.PhyConst = PhyConst;
 
   function clamp(v, min, max) {
     return Math.max(min, Math.min(max, v));
@@ -1348,12 +1441,13 @@ input[type="range"] {
   window.PhysicsEngine = PhysicsEngine;
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415, resolveG: (v) => Number(v ?? 9.81) };
 
   // 1. measurement: ruler, cylinder, thermometer, stopwatch, division value & accuracy
   R.measurement = {
@@ -1860,7 +1954,7 @@ input[type="range"] {
     },
     update(s, dt, p) {
       if (s.landed) return;
-      const g = Number(p.g ?? 9.81);
+      const g = PC.resolveG(p.g);
       const kDrag = p.airDrag ? 0.04 : 0;
       s.tFall += dt;
       const a = -g - kDrag * s.v * Math.abs(s.v) * 0.05;
@@ -1901,7 +1995,8 @@ input[type="range"] {
       const ballY = groundY - D.clamp(s.h, 0, maxH) * pxPerM;
       D.circle(ctx, ballX, ballY, 15, '#fbbf24', '#fef3c7', 2);
       D.arrow(ctx, ballX + 26, ballY, ballX + 26, ballY - D.clamp(s.v * 2.2, -90, 90), '#38bdf8', 2.5, 'v');
-      D.arrow(ctx, ballX - 28, ballY, ballX - 28, ballY + Number(p.g ?? 9.81) * 3.2, '#f87171', 2.5, 'g');
+      const gCur = PC.resolveG(p.g);
+      D.arrow(ctx, ballX - 28, ballY, ballX - 28, ballY + gCur * 3.2, '#f87171', 2.5, 'g');
 
       // Right info panel (responsive)
       const panelX = w * 0.50;
@@ -1910,7 +2005,7 @@ input[type="range"] {
       const fBold = w < 640 ? 'bold 11.5px sans-serif' : 'bold 13px sans-serif';
       const fBody = w < 640 ? '12px sans-serif' : '13px sans-serif';
       D.roundRect(ctx, panelX, 54, panelW, 160, 10, 'rgba(15,23,42,0.88)', '#334155', 1.5);
-      D.text(ctx, `Ускорение своб. падения g = ${Number(p.g ?? 9.81).toFixed(2)} м/с²`, tx, 86, { color: '#f87171', font: fBold });
+      D.text(ctx, `Ускорение своб. падения g = ${gCur.toFixed(2)} м/с²`, tx, 86, { color: '#f87171', font: fBold });
       D.text(ctx, `Текущая высота h = ${s.h.toFixed(2)} м`, tx, 114, { color: '#e2e8f0', font: fBody });
       D.text(ctx, `Скорость v = ${Math.abs(s.v).toFixed(2)} м/с`, tx, 140, { color: '#38bdf8', font: fBody });
       D.text(ctx, `Время падения t = ${s.tFall.toFixed(2)} с`, tx, 166, { color: '#34d399', font: fBody });
@@ -1921,7 +2016,7 @@ input[type="range"] {
         { label: 'Высота h', value: `${s.h.toFixed(2)} м` },
         { label: 'Скорость |v|', value: `${Math.abs(s.v).toFixed(2)} м/с` },
         { label: 'Время t', value: `${s.tFall.toFixed(2)} с` },
-        { label: 'g', value: `${Number(p.g ?? 9.81).toFixed(2)} м/с²` }
+        { label: 'g', value: `${PC.resolveG(p.g).toFixed(2)} м/с²` }
       ];
     }
   };
@@ -2077,7 +2172,7 @@ input[type="range"] {
       const radM = p.radius ?? 2;
       const radPx = Math.min(130, 36 + radM * 26, h * 0.40);
       const T = Math.max(0.4, p.period ?? 3);
-      const omega = (2 * Math.PI) / T;
+      const omega = (2 * PC.pi) / T;
       const v = omega * radM;
       const ac = (v * v) / Math.max(0.2, radM);
 
@@ -2122,7 +2217,7 @@ input[type="range"] {
     telemetry(s, p) {
       const T = Math.max(0.4, p.period ?? 3);
       const Rval = p.radius ?? 2;
-      const omega = (2 * Math.PI) / T;
+      const omega = (2 * PC.pi) / T;
       const v = omega * Rval;
       const ac = (v * v) / Math.max(0.2, Rval);
       return [
@@ -2135,12 +2230,13 @@ input[type="range"] {
   };
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415 };
 
   function drawWheel(ctx, wx, wy, r, ang) {
     D.circle(ctx, wx, wy, r, '#0f172a', '#cbd5e1', 2);
@@ -2200,7 +2296,7 @@ input[type="range"] {
       const wheelR = 7;
       if (mode === 'law1') {
         const mu = p.friction ?? 0.05;
-        const decel = mu * 9.81;
+        const decel = mu * PC.g;
         if (s.v1 > 0) s.v1 = Math.max(0, s.v1 - decel * dt);
         const dx = s.v1 * 18 * dt;
         s.x1 += dx;
@@ -2220,7 +2316,7 @@ input[type="range"] {
         }
       } else {
         const F = p.force ?? 16;
-        const Ff = p.friction ? p.friction * m1 * 9.81 : 0;
+        const Ff = p.friction ? p.friction * m1 * PC.g : 0;
         const Fnet = Math.max(0, F - Ff);
         s.a = Fnet / m1;
         s.v1 += s.a * dt;
@@ -2351,7 +2447,7 @@ input[type="range"] {
 
       // g(h) mini panel (responsive)
       const hFrac = (r - 1) * 0.5; // in R_earth units
-      const gVal = 9.81 / Math.pow(1 + hFrac, 2);
+      const gVal = PC.g / Math.pow(1 + hFrac, 2);
       const tx = panelX + 12;
       const bodyFont = panelW < 175 ? '11px sans-serif' : '12px sans-serif';
       D.roundRect(ctx, panelX, 42, panelW, 134, 10, 'rgba(15,23,42,0.88)', '#334155', 1.5);
@@ -2364,7 +2460,7 @@ input[type="range"] {
       const r = Math.max(1, p.dist ?? 3);
       const m1 = p.m1 ?? 10, m2 = p.m2 ?? 2;
       const F = (6.67 * m1 * m2) / (r * r);
-      const gVal = 9.81 / Math.pow(1 + (r - 1) * 0.5, 2);
+      const gVal = PC.g / Math.pow(1 + (r - 1) * 0.5, 2);
       return [
         { label: 'Массы M / m', value: `${m1} / ${m2}` },
         { label: 'Расстояние r', value: `${r.toFixed(1)} ед.` },
@@ -2378,7 +2474,7 @@ input[type="range"] {
   R.elevator_weight = {
     init(s) { s.elevY = 0; s.v = 0; },
     update(s, dt, p) {
-      const a = p.freeFall ? -9.81 : (p.a ?? 0);
+      const a = p.freeFall ? -PC.g : (p.a ?? 0);
       s.v += a * dt * 0.35;
       s.elevY = (s.elevY + s.v * 20 * dt);
       if (s.elevY > 100 || s.elevY < -100) { s.elevY = 0; s.v = 0; }
@@ -2387,7 +2483,7 @@ input[type="range"] {
       D.clear(ctx, w, h);
       D.grid(ctx, w, h, 40);
       const m = p.mass ?? 50;
-      const g = 9.81;
+      const g = PC.g;
       const a = p.freeFall ? -g : (p.a ?? 0);
       const P = Math.max(0, m * (g + a));
 
@@ -2428,7 +2524,7 @@ input[type="range"] {
     },
     telemetry(s, p) {
       const m = p.mass ?? 50;
-      const g = 9.81;
+      const g = PC.g;
       const a = p.freeFall ? -g : (p.a ?? 0);
       const P = Math.max(0, m * (g + a));
       return [
@@ -2519,7 +2615,7 @@ input[type="range"] {
     update(s, dt, p) {
       const ang = ((p.angle ?? 25) * Math.PI) / 180;
       const mu = p.mu ?? 0.25;
-      const g = 9.81;
+      const g = PC.g;
       const sinA = Math.sin(ang), cosA = Math.cos(ang);
       if (sinA > mu * cosA || s.v > 0.01) {
         const a = g * (sinA - mu * cosA);
@@ -2535,7 +2631,7 @@ input[type="range"] {
       const ang = ((p.angle ?? 25) * Math.PI) / 180;
       const m = p.mass ?? 5;
       const mu = p.mu ?? 0.25;
-      const g = 9.81;
+      const g = PC.g;
 
       const x0 = Math.min(110, w * 0.15), y0 = h - 60;
       const len = Math.min(430, (w - x0 - 60) / Math.max(0.4, Math.cos(ang)));
@@ -2576,7 +2672,7 @@ input[type="range"] {
     },
     telemetry(s, p) {
       const ang = ((p.angle ?? 25) * Math.PI) / 180;
-      const m = p.mass ?? 5, mu = p.mu ?? 0.25, g = 9.81;
+      const m = p.mass ?? 5, mu = p.mu ?? 0.25, g = PC.g;
       const N = m * g * Math.cos(ang);
       const Fdown = m * g * Math.sin(ang);
       const FfMax = mu * N;
@@ -2596,7 +2692,7 @@ input[type="range"] {
     update(s, dt, p) {
       const m1 = p.m1 ?? 4, d1 = p.d1 ?? 3;
       const m2 = p.m2 ?? 3, d2 = p.d2 ?? 4;
-      const Mnet = (m2 * d2 - m1 * d1) * 9.81;
+      const Mnet = (m2 * d2 - m1 * d1) * PC.g;
       const target = D.clamp(Mnet * 0.008, -0.38, 0.38);
       s.tilt += (target - s.tilt) * Math.min(1, dt * 6);
     },
@@ -2636,7 +2732,7 @@ input[type="range"] {
       D.text(ctx, `${m2}кг`, rx, -24, { align: 'center', color: '#0f172a', font: 'bold 12px sans-serif' });
       ctx.restore();
 
-      const M1 = m1 * 9.81 * d1, M2 = m2 * 9.81 * d2;
+      const M1 = m1 * PC.g * d1, M2 = m2 * PC.g * d2;
       const eq = Math.abs(M1 - M2) < 1;
       D.text(ctx, eq ? 'РАВНОВЕСИЕ: M₁ = M₂' : (M1 > M2 ? 'Перевес влево (M₁ > M₂)' : 'Перевес вправо (M₂ > M₁)'), cx, 48, {
         align: 'center', color: eq ? '#34d399' : '#fbbf24', font: 'bold 16px sans-serif'
@@ -2645,7 +2741,7 @@ input[type="range"] {
     telemetry(s, p) {
       const m1 = p.m1 ?? 4, d1 = p.d1 ?? 3;
       const m2 = p.m2 ?? 3, d2 = p.d2 ?? 4;
-      const M1 = m1 * 9.81 * d1, M2 = m2 * 9.81 * d2;
+      const M1 = m1 * PC.g * d1, M2 = m2 * PC.g * d2;
       return [
         { label: 'Момент M₁', value: `${M1.toFixed(1)} Н·м` },
         { label: 'Момент M₂', value: `${M2.toFixed(1)} Н·м` },
@@ -2780,7 +2876,7 @@ input[type="range"] {
     update(s, dt, p) {
       const hMax = p.hMax ?? 10;
       const m = Math.max(0.2, p.mass ?? 2);
-      const g = 9.81;
+      const g = PC.g;
       const mu = p.friction ? 0.08 : 0;
       const slope = 2 * hMax * s.u;
       const ang = Math.atan(slope * 0.25);
@@ -2848,7 +2944,7 @@ input[type="range"] {
       const by = baseY - s.u * s.u * trackH;
       D.circle(ctx, bx, by - 12, 13, '#fbbf24', '#fff', 2);
 
-      const m = Math.max(0.2, p.mass ?? 2), g = 9.81, hMax = p.hMax ?? 10;
+      const m = Math.max(0.2, p.mass ?? 2), g = PC.g, hMax = p.hMax ?? 10;
       const curH = hMax * s.u * s.u;
       const ep = m * g * curH;
       const ek = 0.5 * m * s.v * s.v;
@@ -2861,7 +2957,7 @@ input[type="range"] {
       ]);
     },
     telemetry(s, p) {
-      const m = p.mass ?? 2, g = 9.81, hMax = p.hMax ?? 10;
+      const m = p.mass ?? 2, g = PC.g, hMax = p.hMax ?? 10;
       const curH = hMax * s.u * s.u;
       const ep = m * g * curH;
       const ek = 0.5 * m * s.v * s.v;
@@ -3108,12 +3204,13 @@ input[type="range"] {
   };
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415, resolveG: (v) => Number(v ?? 9.81) };
 
   // 16. pendulum_spring: harmonic spring oscillator, x(t), v(t), a(t), energy conversion
   R.pendulum_spring = {
@@ -3176,7 +3273,7 @@ input[type="range"] {
     },
     telemetry(s, p) {
       const m = Math.max(0.2, p.mass ?? 1), k = Math.max(2, p.k ?? 20);
-      const T = 2 * Math.PI * Math.sqrt(m / k);
+      const T = 2 * PC.pi * Math.sqrt(m / k);
       return [
         { label: 'Период T', value: `${T.toFixed(2)} с` },
         { label: 'Частота ν', value: `${(1 / T).toFixed(2)} Гц` },
@@ -3196,7 +3293,7 @@ input[type="range"] {
     },
     update(s, dt, p) {
       const L = Math.max(0.2, p.length ?? 1.5);
-      const g = Number(p.g ?? 9.81);
+      const g = PC.resolveG(p.g);
       const subSteps = 4;
       const subDt = dt / subSteps;
       for (let i = 0; i < subSteps; i++) {
@@ -3292,13 +3389,13 @@ input[type="range"] {
     },
     telemetry(s, p) {
       const L = Math.max(0.2, p.length ?? 1.5);
-      const g = Number(p.g ?? 9.81);
-      const T = 2 * Math.PI * Math.sqrt(L / g);
+      const g = PC.resolveG(p.g);
+      const T = 2 * PC.pi * Math.sqrt(L / g);
       return [
         { label: 'Длина нити l', value: `${L.toFixed(2)} м` },
         { label: 'Период T', value: `${T.toFixed(2)} с` },
         { label: 'Колебаний N', value: `${s.oscCount}` },
-        { label: 'Вычисленное g', value: `${((4 * Math.PI * Math.PI * L) / (T * T)).toFixed(2)} м/с²` }
+        { label: 'Вычисленное g', value: `${((4 * PC.pi * PC.pi * L) / (T * T)).toFixed(2)} м/с²` }
       ];
     }
   };
@@ -3512,12 +3609,13 @@ input[type="range"] {
   };
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415 };
 
   function tempColor(T, tMin = 200, tMax = 600) {
     const u = D.clamp((T - tMin) / Math.max(1, tMax - tMin), 0, 1);
@@ -4709,7 +4807,7 @@ input[type="range"] {
       const wetting = p.wetting !== false;
       const cosA = wetting ? 0.95 : -0.7;
       const rho = wetting ? 1000 : 13600;
-      const riseM = (2 * sigma * cosA) / (rho * 9.81 * (radMm * 1e-3));
+      const riseM = (2 * sigma * cosA) / (rho * PC.g * (radMm * 1e-3));
       const risePx = D.clamp(riseM * 2800, -45, 145);
 
       const dishW = Math.min(250, w * 0.45);
@@ -4769,7 +4867,7 @@ input[type="range"] {
       const wetting = p.wetting !== false;
       const cosA = wetting ? 0.95 : -0.7;
       const rho = wetting ? 1000 : 13600;
-      const riseM = (2 * sigma * cosA) / (rho * 9.81 * (radMm * 1e-3));
+      const riseM = (2 * sigma * cosA) / (rho * PC.g * (radMm * 1e-3));
       return [
         { label: 'Поверхн. натяж. σ', value: `${sigma.toFixed(3)} Н/м` },
         { label: 'Радиус r', value: `${radMm.toFixed(2)} мм` },
@@ -5365,7 +5463,7 @@ input[type="range"] {
   };
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
@@ -5802,7 +5900,7 @@ input[type="range"] {
   };
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
@@ -6948,12 +7046,13 @@ input[type="range"] {
   };
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415 };
 
   function drawFluxArrow(ctx, x, y, ang, color, size = 7) {
     ctx.save();
@@ -7842,7 +7941,7 @@ input[type="range"] {
       // LC / RLC mode: top row = Energy Bars + Compact Circuit Schematic + Formula Card; bottom = q(t) & i(t) graph
       const L = Math.max(0.05, p.L ?? 0.5);
       const C = Math.max(0.05, p.C ?? 0.5);
-      const T = 2 * Math.PI * Math.sqrt(L * C);
+      const T = 2 * PC.pi * Math.sqrt(L * C);
       const wE = s.q * s.q;
       const wM = Math.max(0, 1 - wE);
 
@@ -7930,8 +8029,8 @@ input[type="range"] {
       D.text(ctx, `ν = ${(1 / Math.max(1e-4, T)).toFixed(2)} Гц`, tx, topY + 82, { color: '#38bdf8', font: narrow ? '12px sans-serif' : '13px sans-serif' });
       if (mode === 'rlc') {
         const Rval = p.res ?? 20, freq = p.freq ?? 50;
-        const xl = 2 * Math.PI * freq * (L * 0.1);
-        const xc = 1 / Math.max(0.001, 2 * Math.PI * freq * (C * 1e-4));
+        const xl = 2 * PC.pi * freq * (L * 0.1);
+        const xc = 1 / Math.max(0.001, 2 * PC.pi * freq * (C * 1e-4));
         const Z = Math.hypot(Rval, xl - xc);
         D.text(ctx, `Z = ${Z.toFixed(1)} Ом`, tx, topY + 112, { color: '#fbbf24', font: 'bold 13px sans-serif' });
         D.text(ctx, `X_L=${xl.toFixed(0)} | X_C=${xc.toFixed(0)} Ом`, tx, topY + 136, { color: '#cbd5e1', font: '11px sans-serif' });
@@ -7957,7 +8056,7 @@ input[type="range"] {
         ];
       }
       const L = Math.max(0.05, p.L ?? 0.5), C = Math.max(0.05, p.C ?? 0.5);
-      const T = 2 * Math.PI * Math.sqrt(L * C);
+      const T = 2 * PC.pi * Math.sqrt(L * C);
       return [
         { label: 'Период T', value: `${T.toFixed(2)} с` },
         { label: 'Частота ν', value: `${(1 / Math.max(1e-4, T)).toFixed(2)} Гц` },
@@ -8176,7 +8275,7 @@ input[type="range"] {
   };
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
@@ -9342,7 +9441,7 @@ input[type="range"] {
   };
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
@@ -10384,7 +10483,7 @@ input[type="range"] {
   ];
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
@@ -10412,6 +10511,10 @@ input[type="range"] {
       experimentLabel: 'Эксперимент:',
       paramsHeader: 'Параметры опыта',
       defaultsBtn: 'По умолчанию',
+      constGLabel: 'g (м/с²)',
+      constPiLabel: 'Число π',
+      constRealTitle: 'Реальное значение',
+      constApproxTitle: 'Округлённое значение',
       noControls: 'Используйте мышь прямо на холсте для взаимодействия.',
       on: 'ВКЛ',
       off: 'ВЫКЛ'
@@ -10436,6 +10539,10 @@ input[type="range"] {
       experimentLabel: 'Təcrübə:',
       paramsHeader: 'Təcrübə parametrləri',
       defaultsBtn: 'İlkin vəziyyət',
+      constGLabel: 'g (m/s²)',
+      constPiLabel: 'π ədədi',
+      constRealTitle: 'Real qiymət',
+      constApproxTitle: 'Yuvarlaq qiymət',
       noControls: 'Qarşılıqlı əlaqə üçün siçanı birbaşa lövhədə istifadə edin.',
       on: 'AÇIQ',
       off: 'QAPALI'
@@ -10460,6 +10567,10 @@ input[type="range"] {
       experimentLabel: 'Experiment:',
       paramsHeader: 'Parameters',
       defaultsBtn: 'Defaults',
+      constGLabel: 'g (m/s²)',
+      constPiLabel: 'Constant π',
+      constRealTitle: 'Real value',
+      constApproxTitle: 'Rounded value',
       noControls: 'Use your mouse or finger directly on the canvas to interact.',
       on: 'ON',
       off: 'OFF'
@@ -11536,7 +11647,7 @@ input[type="range"] {
   window.I18N = I18N;
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
@@ -12238,13 +12349,14 @@ input[type="range"] {
   };
 })();
 
-</script>
+  </script>
   <script>
 (function () {
   'use strict';
 
   const CURRICULUM = window.CURRICULUM || [];
   const I18N = window.I18N;
+  const PC = window.PhyConst;
   const canvas = document.getElementById('simCanvas');
   const topicTreeEl = document.getElementById('topicTree');
   const searchInput = document.getElementById('searchInput');
@@ -12271,12 +12383,30 @@ input[type="range"] {
   const openSidebarBtn = document.getElementById('openSidebarBtn');
   const closeSidebarBtn = document.getElementById('closeSidebarBtn');
   const langSwitchEl = document.getElementById('langSwitch');
+  const constGSwitch = document.getElementById('constGSwitch');
+  const constPiSwitch = document.getElementById('constPiSwitch');
 
   let activeGrade = 'all';
   let searchQuery = '';
   let activeTopic = CURRICULUM[0] || null;
   let visited = new Set(JSON.parse(localStorage.getItem('phy_visited') || '[]'));
   const collapsedChapters = new Set();
+
+  function syncConstantsUi() {
+    if (!PC) return;
+    if (constGSwitch) {
+      constGSwitch.querySelectorAll('.const-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.g === PC.gMode);
+        b.title = I18N ? I18N.ui(b.dataset.g === 'real' ? 'constRealTitle' : 'constApproxTitle') : '';
+      });
+    }
+    if (constPiSwitch) {
+      constPiSwitch.querySelectorAll('.const-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.pi === PC.piMode);
+        b.title = I18N ? I18N.ui(b.dataset.pi === 'real' ? 'constRealTitle' : 'constApproxTitle') : '';
+      });
+    }
+  }
 
   function applyStaticUiI18n() {
     if (!I18N) return;
@@ -12294,6 +12424,9 @@ input[type="range"] {
     setText('theoryHeader', 'theoryHeader');
     setText('experimentLabel', 'experimentLabel');
     setText('paramsHeader', 'paramsHeader');
+    setText('constGLabel', 'constGLabel');
+    setText('constPiLabel', 'constPiLabel');
+    syncConstantsUi();
     searchInput.placeholder = I18N.ui('searchPlaceholder');
     prevTopicBtn.textContent = I18N.ui('prevBtn');
     nextTopicBtn.textContent = I18N.ui('nextBtn');
@@ -12446,7 +12579,11 @@ input[type="range"] {
         for (const opt of ctrl.options) {
           const o = document.createElement('option');
           o.value = opt.value;
-          o.textContent = I18N ? I18N.trOption(opt.label) : opt.label;
+          let optLabel = I18N ? I18N.trOption(opt.label) : opt.label;
+          if (ctrl.key === 'g' && PC && Math.abs(Number(opt.value) - 9.81) < 0.005) {
+            optLabel = optLabel.replace('9.81', String(PC.g));
+          }
+          o.textContent = optLabel;
           if (String(opt.value) === String(val)) o.selected = true;
           sel.appendChild(o);
         }
@@ -12622,6 +12759,27 @@ input[type="range"] {
     });
   }
 
+  if (constGSwitch && PC) {
+    constGSwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('.const-btn');
+      if (!btn) return;
+      PC.setGMode(btn.dataset.g);
+      syncConstantsUi();
+      if (activeTopic) renderControls(activeTopic);
+      engine._emitTelemetry();
+    });
+  }
+
+  if (constPiSwitch && PC) {
+    constPiSwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('.const-btn');
+      if (!btn) return;
+      PC.setPiMode(btn.dataset.pi);
+      syncConstantsUi();
+      engine._emitTelemetry();
+    });
+  }
+
   // Event listeners
   gradeTabsEl.addEventListener('click', (e) => {
     const btn = e.target.closest('.grade-tab');
@@ -12695,6 +12853,6 @@ input[type="range"] {
   if (activeTopic) selectTopic(activeTopic);
 })();
 
-</script>
+  </script>
 </body>
 </html>

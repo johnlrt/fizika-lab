@@ -2,6 +2,7 @@
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415, resolveG: (v) => Number(v ?? 9.81) };
 
   // 16. pendulum_spring: harmonic spring oscillator, x(t), v(t), a(t), energy conversion
   R.pendulum_spring = {
@@ -64,7 +65,7 @@
     },
     telemetry(s, p) {
       const m = Math.max(0.2, p.mass ?? 1), k = Math.max(2, p.k ?? 20);
-      const T = 2 * Math.PI * Math.sqrt(m / k);
+      const T = 2 * PC.pi * Math.sqrt(m / k);
       return [
         { label: 'Период T', value: `${T.toFixed(2)} с` },
         { label: 'Частота ν', value: `${(1 / T).toFixed(2)} Гц` },
@@ -84,7 +85,7 @@
     },
     update(s, dt, p) {
       const L = Math.max(0.2, p.length ?? 1.5);
-      const g = Number(p.g ?? 9.81);
+      const g = PC.resolveG(p.g);
       const subSteps = 4;
       const subDt = dt / subSteps;
       for (let i = 0; i < subSteps; i++) {
@@ -180,13 +181,13 @@
     },
     telemetry(s, p) {
       const L = Math.max(0.2, p.length ?? 1.5);
-      const g = Number(p.g ?? 9.81);
-      const T = 2 * Math.PI * Math.sqrt(L / g);
+      const g = PC.resolveG(p.g);
+      const T = 2 * PC.pi * Math.sqrt(L / g);
       return [
         { label: 'Длина нити l', value: `${L.toFixed(2)} м` },
         { label: 'Период T', value: `${T.toFixed(2)} с` },
         { label: 'Колебаний N', value: `${s.oscCount}` },
-        { label: 'Вычисленное g', value: `${((4 * Math.PI * Math.PI * L) / (T * T)).toFixed(2)} м/с²` }
+        { label: 'Вычисленное g', value: `${((4 * PC.pi * PC.pi * L) / (T * T)).toFixed(2)} м/с²` }
       ];
     }
   };

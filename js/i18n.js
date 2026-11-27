@@ -24,6 +24,10 @@
       experimentLabel: 'Эксперимент:',
       paramsHeader: 'Параметры опыта',
       defaultsBtn: 'По умолчанию',
+      constGLabel: 'g (м/с²)',
+      constPiLabel: 'Число π',
+      constRealTitle: 'Реальное значение',
+      constApproxTitle: 'Округлённое значение',
       noControls: 'Используйте мышь прямо на холсте для взаимодействия.',
       on: 'ВКЛ',
       off: 'ВЫКЛ'
@@ -48,6 +52,10 @@
       experimentLabel: 'Təcrübə:',
       paramsHeader: 'Təcrübə parametrləri',
       defaultsBtn: 'İlkin vəziyyət',
+      constGLabel: 'g (m/s²)',
+      constPiLabel: 'π ədədi',
+      constRealTitle: 'Real qiymət',
+      constApproxTitle: 'Yuvarlaq qiymət',
       noControls: 'Qarşılıqlı əlaqə üçün siçanı birbaşa lövhədə istifadə edin.',
       on: 'AÇIQ',
       off: 'QAPALI'
@@ -72,6 +80,10 @@
       experimentLabel: 'Experiment:',
       paramsHeader: 'Parameters',
       defaultsBtn: 'Defaults',
+      constGLabel: 'g (m/s²)',
+      constPiLabel: 'Constant π',
+      constRealTitle: 'Real value',
+      constApproxTitle: 'Rounded value',
       noControls: 'Use your mouse or finger directly on the canvas to interact.',
       on: 'ON',
       off: 'OFF'

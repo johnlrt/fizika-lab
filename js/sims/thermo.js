@@ -2,6 +2,7 @@
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415 };
 
   function tempColor(T, tMin = 200, tMax = 600) {
     const u = D.clamp((T - tMin) / Math.max(1, tMax - tMin), 0, 1);
@@ -1193,7 +1194,7 @@
       const wetting = p.wetting !== false;
       const cosA = wetting ? 0.95 : -0.7;
       const rho = wetting ? 1000 : 13600;
-      const riseM = (2 * sigma * cosA) / (rho * 9.81 * (radMm * 1e-3));
+      const riseM = (2 * sigma * cosA) / (rho * PC.g * (radMm * 1e-3));
       const risePx = D.clamp(riseM * 2800, -45, 145);
 
       const dishW = Math.min(250, w * 0.45);
@@ -1253,7 +1254,7 @@
       const wetting = p.wetting !== false;
       const cosA = wetting ? 0.95 : -0.7;
       const rho = wetting ? 1000 : 13600;
-      const riseM = (2 * sigma * cosA) / (rho * 9.81 * (radMm * 1e-3));
+      const riseM = (2 * sigma * cosA) / (rho * PC.g * (radMm * 1e-3));
       return [
         { label: 'Поверхн. натяж. σ', value: `${sigma.toFixed(3)} Н/м` },
         { label: 'Радиус r', value: `${radMm.toFixed(2)} мм` },

@@ -3,6 +3,7 @@
 
   const CURRICULUM = window.CURRICULUM || [];
   const I18N = window.I18N;
+  const PC = window.PhyConst;
   const canvas = document.getElementById('simCanvas');
   const topicTreeEl = document.getElementById('topicTree');
   const searchInput = document.getElementById('searchInput');
@@ -29,12 +30,30 @@
   const openSidebarBtn = document.getElementById('openSidebarBtn');
   const closeSidebarBtn = document.getElementById('closeSidebarBtn');
   const langSwitchEl = document.getElementById('langSwitch');
+  const constGSwitch = document.getElementById('constGSwitch');
+  const constPiSwitch = document.getElementById('constPiSwitch');
 
   let activeGrade = 'all';
   let searchQuery = '';
   let activeTopic = CURRICULUM[0] || null;
   let visited = new Set(JSON.parse(localStorage.getItem('phy_visited') || '[]'));
   const collapsedChapters = new Set();
+
+  function syncConstantsUi() {
+    if (!PC) return;
+    if (constGSwitch) {
+      constGSwitch.querySelectorAll('.const-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.g === PC.gMode);
+        b.title = I18N ? I18N.ui(b.dataset.g === 'real' ? 'constRealTitle' : 'constApproxTitle') : '';
+      });
+    }
+    if (constPiSwitch) {
+      constPiSwitch.querySelectorAll('.const-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.pi === PC.piMode);
+        b.title = I18N ? I18N.ui(b.dataset.pi === 'real' ? 'constRealTitle' : 'constApproxTitle') : '';
+      });
+    }
+  }
 
   function applyStaticUiI18n() {
     if (!I18N) return;
@@ -52,6 +71,9 @@
     setText('theoryHeader', 'theoryHeader');
     setText('experimentLabel', 'experimentLabel');
     setText('paramsHeader', 'paramsHeader');
+    setText('constGLabel', 'constGLabel');
+    setText('constPiLabel', 'constPiLabel');
+    syncConstantsUi();
     searchInput.placeholder = I18N.ui('searchPlaceholder');
     prevTopicBtn.textContent = I18N.ui('prevBtn');
     nextTopicBtn.textContent = I18N.ui('nextBtn');
@@ -204,7 +226,11 @@
         for (const opt of ctrl.options) {
           const o = document.createElement('option');
           o.value = opt.value;
-          o.textContent = I18N ? I18N.trOption(opt.label) : opt.label;
+          let optLabel = I18N ? I18N.trOption(opt.label) : opt.label;
+          if (ctrl.key === 'g' && PC && Math.abs(Number(opt.value) - 9.81) < 0.005) {
+            optLabel = optLabel.replace('9.81', String(PC.g));
+          }
+          o.textContent = optLabel;
           if (String(opt.value) === String(val)) o.selected = true;
           sel.appendChild(o);
         }
@@ -377,6 +403,27 @@
       I18N.setLang(btn.dataset.lang);
       applyStaticUiI18n();
       if (activeTopic) selectTopic(activeTopic, true);
+    });
+  }
+
+  if (constGSwitch && PC) {
+    constGSwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('.const-btn');
+      if (!btn) return;
+      PC.setGMode(btn.dataset.g);
+      syncConstantsUi();
+      if (activeTopic) renderControls(activeTopic);
+      engine._emitTelemetry();
+    });
+  }
+
+  if (constPiSwitch && PC) {
+    constPiSwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('.const-btn');
+      if (!btn) return;
+      PC.setPiMode(btn.dataset.pi);
+      syncConstantsUi();
+      engine._emitTelemetry();
     });
   }
 

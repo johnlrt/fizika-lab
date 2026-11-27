@@ -3,6 +3,28 @@
 
   window.SimRegistry = window.SimRegistry || {};
 
+  const PhyConst = {
+    gMode: (typeof localStorage !== 'undefined' && localStorage.getItem('phy_const_g')) || 'real',
+    piMode: (typeof localStorage !== 'undefined' && localStorage.getItem('phy_const_pi')) || 'real',
+    get g() { return this.gMode === '10' ? 10 : 9.81; },
+    get pi() { return this.piMode === '3' ? 3 : 3.1415; },
+    resolveG(paramG) {
+      if (paramG === undefined || paramG === null || paramG === 'earth' || Math.abs(Number(paramG) - 9.81) < 0.005) {
+        return this.g;
+      }
+      return Number(paramG);
+    },
+    setGMode(mode) {
+      this.gMode = mode === '10' ? '10' : 'real';
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('phy_const_g', this.gMode); } catch (_) {}
+    },
+    setPiMode(mode) {
+      this.piMode = mode === '3' ? '3' : 'real';
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('phy_const_pi', this.piMode); } catch (_) {}
+    }
+  };
+  window.PhyConst = PhyConst;
+
   function clamp(v, min, max) {
     return Math.max(min, Math.min(max, v));
   }

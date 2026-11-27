@@ -2,6 +2,7 @@
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415, resolveG: (v) => Number(v ?? 9.81) };
 
   // 1. measurement: ruler, cylinder, thermometer, stopwatch, division value & accuracy
   R.measurement = {
@@ -508,7 +509,7 @@
     },
     update(s, dt, p) {
       if (s.landed) return;
-      const g = Number(p.g ?? 9.81);
+      const g = PC.resolveG(p.g);
       const kDrag = p.airDrag ? 0.04 : 0;
       s.tFall += dt;
       const a = -g - kDrag * s.v * Math.abs(s.v) * 0.05;
@@ -549,7 +550,8 @@
       const ballY = groundY - D.clamp(s.h, 0, maxH) * pxPerM;
       D.circle(ctx, ballX, ballY, 15, '#fbbf24', '#fef3c7', 2);
       D.arrow(ctx, ballX + 26, ballY, ballX + 26, ballY - D.clamp(s.v * 2.2, -90, 90), '#38bdf8', 2.5, 'v');
-      D.arrow(ctx, ballX - 28, ballY, ballX - 28, ballY + Number(p.g ?? 9.81) * 3.2, '#f87171', 2.5, 'g');
+      const gCur = PC.resolveG(p.g);
+      D.arrow(ctx, ballX - 28, ballY, ballX - 28, ballY + gCur * 3.2, '#f87171', 2.5, 'g');
 
       // Right info panel (responsive)
       const panelX = w * 0.50;
@@ -558,7 +560,7 @@
       const fBold = w < 640 ? 'bold 11.5px sans-serif' : 'bold 13px sans-serif';
       const fBody = w < 640 ? '12px sans-serif' : '13px sans-serif';
       D.roundRect(ctx, panelX, 54, panelW, 160, 10, 'rgba(15,23,42,0.88)', '#334155', 1.5);
-      D.text(ctx, `Ускорение своб. падения g = ${Number(p.g ?? 9.81).toFixed(2)} м/с²`, tx, 86, { color: '#f87171', font: fBold });
+      D.text(ctx, `Ускорение своб. падения g = ${gCur.toFixed(2)} м/с²`, tx, 86, { color: '#f87171', font: fBold });
       D.text(ctx, `Текущая высота h = ${s.h.toFixed(2)} м`, tx, 114, { color: '#e2e8f0', font: fBody });
       D.text(ctx, `Скорость v = ${Math.abs(s.v).toFixed(2)} м/с`, tx, 140, { color: '#38bdf8', font: fBody });
       D.text(ctx, `Время падения t = ${s.tFall.toFixed(2)} с`, tx, 166, { color: '#34d399', font: fBody });
@@ -569,7 +571,7 @@
         { label: 'Высота h', value: `${s.h.toFixed(2)} м` },
         { label: 'Скорость |v|', value: `${Math.abs(s.v).toFixed(2)} м/с` },
         { label: 'Время t', value: `${s.tFall.toFixed(2)} с` },
-        { label: 'g', value: `${Number(p.g ?? 9.81).toFixed(2)} м/с²` }
+        { label: 'g', value: `${PC.resolveG(p.g).toFixed(2)} м/с²` }
       ];
     }
   };
@@ -725,7 +727,7 @@
       const radM = p.radius ?? 2;
       const radPx = Math.min(130, 36 + radM * 26, h * 0.40);
       const T = Math.max(0.4, p.period ?? 3);
-      const omega = (2 * Math.PI) / T;
+      const omega = (2 * PC.pi) / T;
       const v = omega * radM;
       const ac = (v * v) / Math.max(0.2, radM);
 
@@ -770,7 +772,7 @@
     telemetry(s, p) {
       const T = Math.max(0.4, p.period ?? 3);
       const Rval = p.radius ?? 2;
-      const omega = (2 * Math.PI) / T;
+      const omega = (2 * PC.pi) / T;
       const v = omega * Rval;
       const ac = (v * v) / Math.max(0.2, Rval);
       return [

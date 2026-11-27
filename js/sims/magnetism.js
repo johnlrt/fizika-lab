@@ -2,6 +2,7 @@
   'use strict';
   const R = window.SimRegistry;
   const D = window.Draw;
+  const PC = window.PhyConst || { g: 9.81, pi: 3.1415 };
 
   function drawFluxArrow(ctx, x, y, ang, color, size = 7) {
     ctx.save();
@@ -890,7 +891,7 @@
       // LC / RLC mode: top row = Energy Bars + Compact Circuit Schematic + Formula Card; bottom = q(t) & i(t) graph
       const L = Math.max(0.05, p.L ?? 0.5);
       const C = Math.max(0.05, p.C ?? 0.5);
-      const T = 2 * Math.PI * Math.sqrt(L * C);
+      const T = 2 * PC.pi * Math.sqrt(L * C);
       const wE = s.q * s.q;
       const wM = Math.max(0, 1 - wE);
 
@@ -978,8 +979,8 @@
       D.text(ctx, `ν = ${(1 / Math.max(1e-4, T)).toFixed(2)} Гц`, tx, topY + 82, { color: '#38bdf8', font: narrow ? '12px sans-serif' : '13px sans-serif' });
       if (mode === 'rlc') {
         const Rval = p.res ?? 20, freq = p.freq ?? 50;
-        const xl = 2 * Math.PI * freq * (L * 0.1);
-        const xc = 1 / Math.max(0.001, 2 * Math.PI * freq * (C * 1e-4));
+        const xl = 2 * PC.pi * freq * (L * 0.1);
+        const xc = 1 / Math.max(0.001, 2 * PC.pi * freq * (C * 1e-4));
         const Z = Math.hypot(Rval, xl - xc);
         D.text(ctx, `Z = ${Z.toFixed(1)} Ом`, tx, topY + 112, { color: '#fbbf24', font: 'bold 13px sans-serif' });
         D.text(ctx, `X_L=${xl.toFixed(0)} | X_C=${xc.toFixed(0)} Ом`, tx, topY + 136, { color: '#cbd5e1', font: '11px sans-serif' });
@@ -1005,7 +1006,7 @@
         ];
       }
       const L = Math.max(0.05, p.L ?? 0.5), C = Math.max(0.05, p.C ?? 0.5);
-      const T = 2 * Math.PI * Math.sqrt(L * C);
+      const T = 2 * PC.pi * Math.sqrt(L * C);
       return [
         { label: 'Период T', value: `${T.toFixed(2)} с` },
         { label: 'Частота ν', value: `${(1 / Math.max(1e-4, T)).toFixed(2)} Гц` },

@@ -125,6 +125,22 @@
               <h2 id="paramsHeader">Параметры опыта</h2>
               <button class="btn-link" id="resetParamsBtn">По умолчанию</button>
             </div>
+            <div class="constants-panel" id="constantsPanel">
+              <div class="const-row">
+                <span class="const-label" id="constGLabel">g (м/с²)</span>
+                <div class="const-switch" id="constGSwitch" role="group" aria-label="g">
+                  <button type="button" class="const-btn active" data-g="real">9.81</button>
+                  <button type="button" class="const-btn" data-g="10">10</button>
+                </div>
+              </div>
+              <div class="const-row">
+                <span class="const-label" id="constPiLabel">Число π</span>
+                <div class="const-switch" id="constPiSwitch" role="group" aria-label="pi">
+                  <button type="button" class="const-btn active" data-pi="real">3.1415</button>
+                  <button type="button" class="const-btn" data-pi="3">3</button>
+                </div>
+              </div>
+            </div>
             <div class="controls-list" id="controlsList"></div>
           </div>
         </aside>
